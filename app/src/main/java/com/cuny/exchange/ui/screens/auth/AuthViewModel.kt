@@ -77,6 +77,7 @@ class AuthViewModel(
 
     private var cooldownJob: Job? = null
     private var cooldownDeadlineMs: Long = 0L
+    private var onboardingOwner: String? = null
     private var onboardingJob: Job? = null
     private var lastHandledDeepLink: String? = null
     private var queuedDeepLink: Pair<String, String?>? = null
@@ -88,6 +89,11 @@ class AuthViewModel(
     private fun observeAuthState() {
         viewModelScope.launch {
             authRepository.currentUserFlow.collect { user ->
+                if (onboardingOwner != user?.id) {
+                    onboardingJob?.cancel()
+                    onboardingOwner = user?.id
+                    _onboardingUiState.value = OnboardingUiState()
+                }
                 if (user == null) {
                     _authState.value = AuthState.Unauthenticated
                 } else if (!user.isVerified || user.campus.isBlank() || user.displayName.isBlank()) {
@@ -335,7 +341,11 @@ class AuthViewModel(
         _onboardingUiState.update { it.copy(isComplete = false) }
     }
 
+    private fun ownsOnboardingForm(uid: String): Boolean =
+        uid == onboardingOwner && uid == authRepository.currentUserId
+
     fun completeOnboarding(uid: String) {
+        if (!ownsOnboardingForm(uid)) return
         val state = _onboardingUiState.value
         if (!state.canSubmit) {
             _onboardingUiState.update { it.copy(errorMessage = "Please complete all fields.") }
@@ -344,6 +354,7 @@ class AuthViewModel(
 
         onboardingJob?.cancel()
         onboardingJob = viewModelScope.launch {
+            if (!ownsOnboardingForm(uid)) return@launch
             _onboardingUiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             val result = authRepository.saveUserProfile(
@@ -352,6 +363,7 @@ class AuthViewModel(
                 campus = state.selectedCampus.trim(),
                 major = state.major.trim()
             )
+            if (!ownsOnboardingForm(uid)) return@launch
             result.fold(
                 onSuccess = { savedUser ->
                     if (authRepository.currentUserId == uid) {

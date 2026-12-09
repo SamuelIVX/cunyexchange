@@ -213,6 +213,37 @@ class AuthUnitTest {
     }
 
     @Test
+    fun account_switch_discards_draft_and_rejects_the_previous_route() = runTest {
+        val repo = FakeAuthRepository()
+        repo.emitUser(User(id = "A"))
+        val vm = AuthViewModel(repo)
+        advanceUntilIdle()
+        vm.onDisplayNameChanged("First student")
+        vm.onMajorChanged("Math")
+        vm.onCampusSelected("Hunter College")
+
+        repo.emitUser(User(id = "B"))
+        vm.completeOnboarding("A")
+        advanceUntilIdle()
+        assertTrue(repo.profileWrites.isEmpty())
+        assertEquals("", vm.onboardingUiState.value.displayName)
+        assertEquals("", vm.onboardingUiState.value.major)
+        assertEquals("", vm.onboardingUiState.value.selectedCampus)
+        assertEquals("B", (vm.authState.value as AuthState.NeedsOnboarding).uid)
+
+        vm.onDisplayNameChanged("Second student")
+        vm.onMajorChanged("Physics")
+        vm.onCampusSelected("Queens College")
+        vm.completeOnboarding("A")
+        advanceUntilIdle()
+        assertTrue(repo.profileWrites.isEmpty())
+        vm.completeOnboarding("B")
+        advanceUntilIdle()
+        assertEquals(listOf("B"), repo.profileWrites)
+        assertEquals("Second student", (vm.authState.value as AuthState.Authenticated).user.displayName)
+    }
+
+    @Test
     fun sign_out_clears_session() = runTest {
         val fakeRepo = FakeAuthRepository()
         val viewModel = AuthViewModel(fakeRepo)
@@ -409,6 +440,7 @@ private class FakeAuthRepository : AuthRepository {
     override val currentUserFlow: Flow<User?> = _currentUserFlow
     override val currentUserId: String? get() = _currentUserFlow.value?.id
 
+    val profileWrites = mutableListOf<String>()
     var sendLinkCallCount = 0
     var verifyLinkCallCount = 0
     var shouldFail = false
@@ -448,6 +480,7 @@ private class FakeAuthRepository : AuthRepository {
         campus: String,
         major: String
     ): Result<User> {
+        profileWrites.add(userId)
         val existing = _currentUserFlow.value
         val updated = User(
             id = userId,
