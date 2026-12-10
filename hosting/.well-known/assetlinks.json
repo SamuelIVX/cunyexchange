@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cuny.exchange",
+      "sha256_cert_fingerprints": [
+        "86:AA:39:49:89:03:48:C6:C0:94:21:EF:90:05:63:1D:84:24:17:D8:0B:31:97:09:42:76:AC:97:74:B8:4F:CC",
+        "4F:79:A0:81:49:7F:D3:98:CB:88:C3:A2:CA:BA:8F:29:0C:E5:A8:66:93:77:53:45:64:AE:1A:32:BA:79:65:FC"
+      ]
+    }
+  }
+]

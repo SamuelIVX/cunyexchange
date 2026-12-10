@@ -6,7 +6,7 @@ app/google-services.json
 *.keystore
 *.jks
 .kotlin
-
+.firebase/
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -24,4 +24,4 @@ app/google-services.json
 *.keystore
 *.jks
 .kotlin
-
+.firebase/
